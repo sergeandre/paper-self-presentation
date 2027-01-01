@@ -5067,7 +5067,7 @@ renderThread=function(t){
 };
 
 /* ---------- Récap annuel dans Mon année ---------- */
-function psRecapYear(d){return (d.getMonth()===11&&d.getDate()>=15)?d.getFullYear():d.getFullYear()-1;}
+function psRecapYear(d){return d.getFullYear();}
 function psYearRecapStats(y){
   let base={counts:Array(12).fill(0),total:0,thoughts:0,letters:0};try{base=yearThreadStats(y);}catch(e){}
   const count={};
