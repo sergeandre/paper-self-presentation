@@ -1060,8 +1060,13 @@ html[data-font] .brand-text strong,html[data-font] .page-title,html[data-font] .
 .day-mood-art .coloring-glyph{width:46px;height:49px;overflow:visible}
 .day-mood-art .ink{fill:var(--mood1);fill-opacity:.38;stroke:var(--mood1);stroke-width:1.9}
 .day-mood-art .line{fill:none;stroke:var(--mood2,var(--mood1));stroke-width:1.5}
-.day-mood-info{display:flex;flex-direction:column;gap:2px;min-width:0}
-.day-mood-info strong{font-size:14px;line-height:1.15}
+.day-mood-info{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1 1 auto}
+.day-mood-list{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:100%}
+.day-mood-pair{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%;white-space:nowrap}
+.day-mood-pair strong{font-size:13px;line-height:1.18;font-weight:800;letter-spacing:-.005em;white-space:nowrap}
+.day-mood-info>strong{font-size:13px;line-height:1.18;font-weight:800}
+.day-mood-pair .day-mood-dot{width:9px;height:9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.day-mood-main.has-many .day-mood-art,.day-mood-main.has-many .day-mood-art .coloring-glyph{width:38px;height:42px}
 .day-ritual{margin:0 0 10px;padding:10px 11px;border-radius:15px;background:rgba(248,243,232,.8);border:1px solid rgba(226,214,194,.9)}
 .day-ritual-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #dayRitualCount{font-size:10.5px;font-weight:800;color:#6a5a4e;white-space:nowrap}
@@ -2266,8 +2271,8 @@ function glowHabitPreset(p,a){
     const dayNo=Math.floor((new Date(y,now.getMonth(),now.getDate())-startY)/86400000)+1;
     const daysInYear=Math.round((endY-startY)/86400000);
     const moodT=state.trackers.find(t=>t.kind==='mood');
-    let moodDots='',moodTxt='À colorier',moodArt='',moodDone=false;
-    if(moodT){const recP=state.colorings&&state.colorings[moodT.id]&&state.colorings[moodT.id][today];const savedPaint=coloringEntrySrc(recP)||'';const ids=moodIdsForDate(moodT.id,today,state.entries[moodT.id]||{},state.entries2[moodT.id]||{});const vals=ids.filter((v,i,arr)=>v&&arr.indexOf(v)===i);if(vals.length||savedPaint){moodDone=true;if(vals.length){moodDots=vals.map(v=>'<i class="day-mood-dot" style="--c:'+moodColorForId(v)+'"></i>').join('');moodTxt=vals.map(moodIdLabel).join(' + ');}else{moodTxt='Coloriage enregistré';}const c1=vals.length?moodColorForId(vals[0]):'#8f7c96';const c2=vals.length>1?moodColorForId(vals[1]):c1;moodArt='<span class="day-mood-art'+(vals.length>1?' dual':'')+(savedPaint?' painted':'')+'" style="--mood1:'+c1+';--mood2:'+c2+'">'+(savedPaint?'<img class="day-paint" src="'+savedPaint+'" alt="">':'')+coloringGlyph(themeFor(moodT.id,today.slice(0,7)),now.getDate())+'</span>';}}
+    let moodList='',moodCount=0,moodTxt='À colorier',moodArt='',moodDone=false;
+    if(moodT){const recP=state.colorings&&state.colorings[moodT.id]&&state.colorings[moodT.id][today];const savedPaint=coloringEntrySrc(recP)||'';const ids=moodIdsForDate(moodT.id,today,state.entries[moodT.id]||{},state.entries2[moodT.id]||{});const vals=ids.filter((v,i,arr)=>v&&arr.indexOf(v)===i);if(vals.length||savedPaint){moodDone=true;moodCount=vals.length;if(vals.length){moodList='<span class="day-mood-list">'+vals.map(v=>'<span class="day-mood-pair"><i class="day-mood-dot" style="--c:'+moodColorForId(v)+'"></i><strong>'+esc(moodIdLabel(v))+'</strong></span>').join('')+'</span>';moodTxt=vals.map(moodIdLabel).join(' + ');}else{moodList='<strong>Coloriage enregistré</strong>';moodTxt='Coloriage enregistré';}const c1=vals.length?moodColorForId(vals[0]):'#8f7c96';const c2=vals.length>1?moodColorForId(vals[1]):c1;moodArt='<span class="day-mood-art'+(vals.length>1?' dual':'')+(savedPaint?' painted':'')+'" style="--mood1:'+c1+';--mood2:'+c2+'">'+(savedPaint?'<img class="day-paint" src="'+savedPaint+'" alt="">':'')+coloringGlyph(themeFor(moodT.id,today.slice(0,7)),now.getDate())+'</span>';}}
     const habProgress=dailyHabitProgress(today);const habDone=habProgress.done,habTotal=habProgress.due;
     const allHabitsDone=habProgress.started; /* vert dès le premier geste, même si tout n’est pas coché */
     const habComplete=habProgress.allDone;
@@ -2293,7 +2298,7 @@ function glowHabitPreset(p,a){
       +'<span class="day-tape" aria-hidden="true"></span>'
       +'<div class="day-head"><div><span class="day-kicker">Aujourd’hui · jour '+dayNo+' sur '+daysInYear+'</span><h2>Ma page du jour</h2></div><span class="day-stamp">'+esc(formatDate(today))+'</span></div>'
       +'<div class="day-grid">'
-      +'<button type="button" class="day-tile day-tile-mood'+(moodDone?' is-done':'')+'" data-daily-jump="mood"><span class="day-tile-kicker">Mon humeur</span><span class="day-tile-main day-mood-main">'+(moodArt||'<i class="day-mood-dot empty"></i>')+'<span class="day-mood-info">'+(moodDone?moodDots:'')+'<strong>'+esc(moodTxt)+'</strong></span></span><span class="day-tile-sub">'+(moodDone?'C’est bon, tu l’as fait':'Toucher pour colorier')+'</span></button>'
+      +'<button type="button" class="day-tile day-tile-mood'+(moodDone?' is-done':'')+'" data-daily-jump="mood" aria-label="Mon humeur : '+esc(moodDone?moodTxt:'à colorier')+'"><span class="day-tile-kicker">Mon humeur</span><span class="day-tile-main day-mood-main'+(moodCount>2?' has-many':'')+'">'+(moodArt||'<i class="day-mood-dot empty"></i>')+'<span class="day-mood-info">'+(moodDone?moodList:'<strong>'+esc(moodTxt)+'</strong>')+'</span></span><span class="day-tile-sub">'+(moodDone?'C’est bon, tu l’as fait':'Toucher pour colorier')+'</span></button>'
       +'<button type="button" class="day-tile'+(allHabitsDone?' is-done':'')+'" data-daily-jump="habits"><span class="day-tile-kicker">Mes habitudes</span><span class="day-tile-main"><strong>'+esc(habTxt)+'</strong></span><span class="day-tile-sub">'+(habComplete?'C’est bon, tout est coché':esc(habSub))+'</span></button>'
       +'<button type="button" class="day-tile'+(thoughtsToday>0?' is-done':'')+'" data-daily-write><span class="day-tile-kicker">Mon écriture</span><span class="day-tile-main"><strong>'+(thoughtsToday>0?(thoughtsToday===1?'Page écrite aujourd’hui':thoughtsToday+' pensées aujourd’hui'):'Page encore blanche')+'</strong></span><span class="day-tile-sub">'+(thoughtsToday>0?'« '+esc(todayThoughtPreview)+' »':'Écrire trois lignes ce soir')+'</span></button>'
       +'<button type="button" class="day-tile'+(focusDone?' is-done':'')+'" data-daily-jump="focus"><span class="day-tile-kicker">Mon focus</span><span class="day-tile-main"><strong>'+esc(focusTxt)+'</strong></span><span class="day-tile-sub">'+esc(focusSub)+'</span></button>'
