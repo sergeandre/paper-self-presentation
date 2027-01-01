@@ -2265,8 +2265,8 @@ function glowHabitPreset(p,a){
     if(typeof photoAll!=='function')return;
     const seq=++dayPhotoSeq,today=todayISO();
     photoAll().then(photos=>{
-      if(seq!==dayPhotoSeq||tab!=='threads')return;
-      const todays=(photos||[]).filter(p=>localDateOf(p.date||p.createdAt)===today).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+      if(seq!==dayPhotoSeq||tab!=='today')return;
+      const todays=(photos||[]).filter(p=>localDateOf(p.createdAt)===today).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
       if(!todays.length)return;
       const p=todays[0],tile=el('dayPhotoTile'),slot=el('dayPhotoSlot'),sub=el('dayPhotoSub');
       if(tile)tile.classList.add('is-done');
