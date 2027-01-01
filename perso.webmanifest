@@ -1,0 +1,26 @@
+{
+  "name": "Paper Self — Mon carnet",
+  "short_name": "Paper Self",
+  "description": "Mon carnet de papier personnel.",
+  "lang": "fr",
+  "start_url": "./perso.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f0e1",
+  "theme_color": "#b23a28",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
