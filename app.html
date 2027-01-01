@@ -1715,7 +1715,7 @@ html[data-font] .brand-text strong,html[data-font] .page-title,html[data-font] .
             <button type="button" class="carnet-menu-btn" data-menu-view="month"><span class="carnet-menu-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M8 14h2M12 14h2M16 14h2"/></svg></span><span class="carnet-menu-copy"><strong>Mon mois</strong><small>Vision, bucket list et bilan</small></span><span class="carnet-menu-arrow" aria-hidden="true">›</span></button>
             <button type="button" class="carnet-menu-btn" data-menu-view="year"><span class="carnet-menu-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19V9M20 19V4M3 19h18"/></svg></span><span class="carnet-menu-copy"><strong>Mon année en un fil</strong><small>Douze mois, humeurs et pensées</small></span><span class="carnet-menu-arrow" aria-hidden="true">›</span></button>
             <button type="button" class="carnet-menu-btn" data-menu-view="science"><span class="carnet-menu-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><span class="carnet-menu-copy"><strong>Regards croisés</strong><small>Ce que tes facteurs disent de ton humeur</small></span><span class="carnet-menu-arrow" aria-hidden="true">›</span></button>
-            <button type="button" class="carnet-menu-btn carnet-menu-glow" data-menu-view="glowup"><span class="carnet-menu-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.8l1.5 3.2 3.5.5-2.6 2.4.7 3.5-3.1-1.7-3.1 1.7.7-3.5-2.6-2.4 3.5-.5z"/></svg></span><span class="carnet-menu-copy"><strong>Glow up 2027</strong><small>Ma matrice, mes 64 actions et mes ancrages</small></span><span class="carnet-menu-arrow" aria-hidden="true">›</span></button>
+            <button type="button" class="carnet-menu-btn carnet-menu-glow" data-menu-view="glowup"><span class="carnet-menu-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.8l1.5 3.2 3.5.5-2.6 2.4.7 3.5-3.1-1.7-3.1 1.7.7-3.5-2.6-2.4 3.5-.5z"/></svg></span><span class="carnet-menu-copy"><strong>Glow up 2027</strong><small>Mes objectifs, mes actions et mes ancrages</small></span><span class="carnet-menu-arrow" aria-hidden="true">›</span></button>
           </div>
         </section>
         <footer class="settings-foot">Paper Self · v71 · édition vierge</footer>
@@ -3410,21 +3410,76 @@ function glowDetailHtml(p,a,status){
   return '';
 }
 function glowAnchoredCount(){let n=0;GLOW_PILLARS.forEach(function(p){p.actions.forEach(function(a){if(glowStatus(a.id)==='anchored')n++;});});return n;}
+let glowWizard=null;
+const GLOW_PALETTE=[{c:'#bf6853',s:'#fbebe5'},{c:'#ad8333',s:'#fbf1d9'},{c:'#895c91',s:'#f3e9f4'},{c:'#4f7fa8',s:'#e8f1f8'},{c:'#54977d',s:'#e6f3ec'},{c:'#b25c7a',s:'#f9e8ef'},{c:'#4a8b9c',s:'#e5f2f5'},{c:'#6b6f8a',s:'#eceef5'}];
+function glowSyncCustom(){
+  state.customMatrix=(state.customMatrix&&typeof state.customMatrix==='object'&&Array.isArray(state.customMatrix.pillars))?state.customMatrix:{pillars:[]};
+  GLOW_PILLARS.length=0;state.customMatrix.pillars.forEach(function(p){GLOW_PILLARS.push(p);});
+}
+function glowInferCfg(r){
+  const t=String(r||'').toLowerCase();
+  let days=[];const map={lundi:'Lun',mardi:'Mar',mercredi:'Mer',jeudi:'Jeu',vendredi:'Ven',samedi:'Sam',dimanche:'Dim'};
+  Object.keys(map).forEach(function(d){if(t.indexOf(d)>=0)days.push(map[d]);});
+  let cfg={freq:'Quotidien',days:[]};
+  if(days.length||t.indexOf('semaine')>=0||t.indexOf('hebdo')>=0)cfg={freq:'Hebdo',days:days};
+  if(t.indexOf('mois')>=0)cfg={freq:'Mensuel',days:[]};
+  if(t.indexOf('trimestre')>=0)cfg={freq:'Trimestriel',days:[]};
+  if(t.indexOf('semestre')>=0)cfg={freq:'Semestriel',days:[]};
+  if(t.indexOf(' an')>=0||t.indexOf('annuel')>=0)cfg={freq:'Annuel',days:[]};
+  if(t.indexOf('besoin')>=0||t.indexOf('envie')>=0)cfg={freq:'Au besoin',days:[]};
+  const m=t.match(/(\d+)\s*(fois|soirs|jours|matins)\s*(par|sur)\s*(semaine|7)/);
+  if(m&&m[4]==='semaine'){const n=Math.max(1,Math.min(6,parseInt(m[1],10)));cfg={freq:'Hebdo',days:[],weeklyTarget:n,flexibleWeek:true};}
+  return cfg;
+}
+function glowShellCss(){return '<style>.glow-setup{background:#fcf7ea;border:1px solid #d9c9ad;border-radius:18px;padding:22px 18px;margin-top:14px}.glow-setup h2{font-family:Georgia,serif;color:#2b2622;font-size:21px;margin:0 0 8px}.glow-setup p{font-size:14px;line-height:1.55;color:#4a4137;margin:0 0 12px}.glow-explain{display:grid;gap:8px;margin:14px 0 18px}.glow-explain div{background:#f7f0e1;border-radius:12px;padding:11px 12px;font-size:13px;line-height:1.5;color:#3a332c}.glow-explain b{color:#b23a28}.glow-field{display:block;margin:0 0 12px;font-size:13px;font-weight:600;color:#3a332c}.glow-field input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:11px 12px;border:1px solid #d9c9ad;border-radius:10px;background:#fffdf8;font:inherit;font-weight:400;color:#2b2622}.glow-count{display:inline-block;background:#f1e6d2;color:#6f6355;border-radius:999px;padding:4px 11px;font-size:12px;margin-bottom:10px}.glow-actions-row{display:grid;grid-template-columns:1.25fr 1fr;gap:6px}@media(max-width:430px){.glow-actions-row{grid-template-columns:1fr 1fr}}</style>';}
+function glowRenderSetupPillars(){
+  let fields='';for(let i=0;i<8;i++)fields+='<label class="glow-field">Grand objectif '+(i+1)+'<input type="text" id="glow-pillar-'+i+'" maxlength="40" placeholder="Ex. '+(['Santé','Finances','Famille','Organisation','Apprendre','Créer','Amis','Équilibre'][i])+'" required></label>';
+  return '<section class="view glow-view">'+glowShellCss()+'<div class="glow-top"><button type="button" class="glow-back" id="glowCancel" aria-label="Retour">←</button></div>'+
+  '<form class="glow-setup" id="glowPillarForm"><span class="glow-count">Étape 1 sur 2</span><h2>Crée ta propre matrice</h2><p>Avant de commencer, choisis les <b>huit grands objectifs</b> qui comptent pour toi, pour cette année ou pour les deux ou trois prochaines. Tu écriras ensuite huit actions concrètes pour chacun.</p>'+fields+'<button type="submit" class="btn btn-primary btn-block">Continuer : les actions</button></form></section>';
+}
+function glowRenderSetupActions(){
+  const w=glowWizard,i=w.idx,p=w.pillars[i],col=GLOW_PALETTE[i%8];let fields='';
+  for(let j=0;j<8;j++){const old=(p.actions&&p.actions[j])||{};fields+='<div class="glow-field">Action '+(j+1)+'<div class="glow-actions-row"><input type="text" id="glow-act-name-'+j+'" maxlength="60" placeholder="Ex. Marcher 30 minutes" value="'+esc(old.name||'').replace(/"/g,'&quot;')+'" required><input type="text" id="glow-act-rhythm-'+j+'" maxlength="60" placeholder="Ex. 3 fois par semaine" value="'+esc(old.rhythm||'').replace(/"/g,'&quot;')+'" required></div></div>';}
+  return '<section class="view glow-view">'+glowShellCss()+'<div class="glow-top"><button type="button" class="glow-back" id="glowCancel" aria-label="Retour">←</button></div>'+
+  '<form class="glow-setup" id="glowActionForm"><span class="glow-count">Étape 2 sur 2 · Pilier '+(i+1)+' sur 8</span><h2 style="color:'+col.c+'">'+esc(p.label)+'</h2><p>Écris <b>huit actions concrètes</b> pour ce grand objectif, chacune avec un rythme précis et réalisable avec ton temps. Tu pourras les activer une par une ; aucune ne démarre automatiquement.</p>'+fields+'<button type="submit" class="btn btn-primary btn-block">'+(i<7?'Enregistrer et passer au pilier suivant':'Terminer ma matrice')+'</button></form></section>';
+}
 function renderGlow(){
   if(tab!=='glowup')return;
+  glowSyncCustom();
+  if(glowWizard&&glowWizard.step===1){
+    view.innerHTML=glowRenderSetupPillars();
+    el('glowCancel').addEventListener('click',function(){glowWizard=null;renderGlow();});
+    el('glowPillarForm').addEventListener('submit',function(ev){ev.preventDefault();const names=[];for(let i=0;i<8;i++){const v=(el('glow-pillar-'+i).value||'').trim();if(!v){showToast('Donne un nom à chacun de tes huit grands objectifs.');return;}names.push(v);}
+      const token='cm'+Date.now().toString(36);
+      glowWizard={step:2,token:token,names:names,idx:0,pillars:names.map(function(nm,i){const col=GLOW_PALETTE[i%8];return {id:token+'-p'+i,label:nm,short:nm.length<=13?nm:nm.slice(0,12)+'…',color:col.c,soft:col.s,actions:[]};})};renderGlow();});
+    return;
+  }
+  if(glowWizard&&glowWizard.step===2){
+    view.innerHTML=glowRenderSetupActions();
+    el('glowCancel').addEventListener('click',function(){if(window.confirm('Abandonner la création de ta matrice ? Les noms déjà saisis seront perdus.')){glowWizard=null;renderGlow();}});
+    el('glowActionForm').addEventListener('submit',function(ev){ev.preventDefault();const acts=[];const i=glowWizard.idx,p=glowWizard.pillars[i];for(let j=0;j<8;j++){const nm=(el('glow-act-name-'+j).value||'').trim(),rh=(el('glow-act-rhythm-'+j).value||'').trim();if(!nm||!rh){showToast('Remplis le nom et le rythme des huit actions.');return;}acts.push({id:p.id+'-a'+j,name:nm,rhythm:rh,dur:'',cfg:glowInferCfg(rh)});}
+      p.actions=acts;if(glowWizard.idx<7){glowWizard.idx++;renderGlow();}else{state.customMatrix={token:glowWizard.token,pillars:glowWizard.pillars};glowWizard=null;save();glowSyncCustom();renderGlow();showToast('Ta matrice est prête. Touche une case pour activer une action.');}});
+    return;
+  }
+  if(!GLOW_PILLARS.length){
+    view.innerHTML='<section class="view glow-view">'+glowShellCss()+'<div class="glow-top"><button type="button" class="glow-back" id="glowBackEmpty" aria-label="Retour">←</button></div><div class="glow-setup"><span class="glow-count">Glow up</span><h2>Ta matrice, ton élan</h2><p>Imagine <b>huit grands objectifs</b> qui comptent vraiment pour toi, pour cette année ou pour les deux ou trois prochaines. Pour chacun, tu définis <b>huit actions concrètes</b> avec leur rythme : 8 × 8 = <b>64 cases</b>.</p><div class="glow-explain"><div><b>Rien à tout tenir d&#39;un coup.</b> Tu actives une action quand tu te sens prêt : elle rejoint tes habitudes et se suit au quotidien.</div><div><b>Quatre semaines au rythme prévu</b> et l&#39;action devient « ancrée » : sa case change de couleur et reste acquise.</div><div><b>À ton rythme.</b> Tu commences par créer tes huit grands objectifs, puis les huit actions de chacun. Rien n&#39;est imposé.</div></div><button type="button" class="btn btn-primary btn-block" id="glowStartCreate">Créer ma matrice</button></div></section>';
+    el('glowBackEmpty').addEventListener('click',function(){setTab(glowBackTo||'habits');});
+    el('glowStartCreate').addEventListener('click',function(){glowWizard={step:1};renderGlow();});
+    return;
+  }
   state.glowMatrix=state.glowMatrix||{};
   const newly=glowRefreshAnchors(),today=todayISO(),statusOf={};let anchoredCount=0,activeCount=0;
   GLOW_PILLARS.forEach(function(p){p.actions.forEach(function(a){const st=glowStatus(a.id);statusOf[a.id]=st;if(st==='anchored')anchoredCount++;else if(st==='active')activeCount++;});});
-  const pct=Math.round(anchoredCount/64*100);
+  const total=GLOW_PILLARS.reduce(function(n,p){return n+p.actions.length;},0)||64;const pct=Math.round(anchoredCount/total*100);
   let rows='';
   GLOW_PILLARS.forEach(function(p){
-    const anc=p.actions.filter(a=>statusOf[a.id]==='anchored').length;let cells='';
+    const anc=p.actions.filter(function(a){return statusOf[a.id]==='anchored';}).length;let cells='';
     p.actions.forEach(function(a,i){
       const st=statusOf[a.id];const glyph=st==='anchored'?'✓':String(i+1);
       const label=p.label+' — '+a.name+', '+a.rhythm+'. '+({locked:'à activer',active:'en cours',anchored:'ancrée'}[st])+'.';
       cells+='<button type="button" class="glow-cell is-'+st+(glowSelected===a.id?' selected':'')+'" data-glow-cell="'+a.id+'" style="--pc:'+p.color+';--ps:'+p.soft+'" aria-label="'+esc(label)+'"><span>'+glyph+'</span></button>';
     });
-    rows+='<div class="glow-row"><div class="glow-row-label" style="--pc:'+p.color+'"><span>'+esc(p.short)+'</span><small>'+anc+'/8</small></div><div class="glow-cells">'+cells+'</div></div>';
+    rows+='<div class="glow-row"><div class="glow-row-label" style="--pc:'+p.color+'"><span>'+esc(p.short)+'</span><small>'+anc+'/'+p.actions.length+'</small></div><div class="glow-cells">'+cells+'</div></div>';
   });
   let detail='';
   const sel=glowSelected?glowFind(glowSelected):null;
@@ -3432,19 +3487,18 @@ function renderGlow(){
   else detail='<div class="glow-detail-empty"><b>✦</b><span>Touche une case pour découvrir son action, son rythme et l’activer.</span></div>';
   view.innerHTML='<section class="view glow-view">'
     +'<div class="glow-top"><button type="button" class="glow-back" id="glowBack" aria-label="Retour">←</button></div>'
-    +'<div class="glow-hero"><div class="glow-hero-copy"><span class="glow-eyebrow">Ma matrice · 2027</span><h1 class="glow-title">Glow up 2027</h1><p class="glow-lead">Un pilier, huit gestes. Une action tenue à son rythme pendant quatre semaines devient ancrée et change de couleur.</p></div><div class="glow-ring" style="--p:'+pct+'"><div><strong>'+anchoredCount+'</strong><span>/64</span><small>ancrées</small></div></div></div>'
-    +'<div class="glow-ribbon"><span class="glow-pill"><b>'+activeCount+'</b> en cours</span><span class="glow-pill"><b>'+(64-anchoredCount-activeCount)+'</b> à activer</span><span class="glow-pill"><b>8</b> piliers</span></div>'
-    +'<div class="glow-matrix-card"><div class="glow-card-head"><h2>Ma matrice</h2><span>8 piliers × 8 actions</span></div><div class="glow-legend"><span><i></i>à activer</span><span><i class="lg-active"></i>en cours</span><span><i class="lg-anchored"></i>ancrée</span></div>'+rows+'</div>'
+    +'<div class="glow-hero"><div class="glow-hero-copy"><span class="glow-eyebrow">Ma matrice</span><h1 class="glow-title">Glow up</h1><p class="glow-lead">Un grand objectif, huit gestes. Une action tenue à son rythme pendant quatre semaines devient ancrée et change de couleur.</p></div><div class="glow-ring" style="--p:'+pct+'"><div><strong>'+anchoredCount+'</strong><span>/'+total+'</span><small>ancrées</small></div></div></div>'
+    +'<div class="glow-ribbon"><span class="glow-pill"><b>'+activeCount+'</b> en cours</span><span class="glow-pill"><b>'+(total-anchoredCount-activeCount)+'</b> à activer</span><span class="glow-pill"><b>'+GLOW_PILLARS.length+'</b> piliers</span></div>'
+    +'<div class="glow-matrix-card"><div class="glow-card-head"><h2>Ma matrice</h2><span>'+GLOW_PILLARS.length+' piliers × 8 actions</span></div><div class="glow-legend"><span><i></i>à activer</span><span><i class="lg-active"></i>en cours</span><span><i class="lg-anchored"></i>ancrée</span></div>'+rows+'</div>'
     +'<div class="glow-detail" id="glowDetail" aria-live="polite">'+detail+'</div>'
     +'<p class="glow-foot">Chaque case activée crée son habitude dans la banque et se suit dans l’onglet Habitudes.<br>Tout reste sur cet appareil.</p></section>';
-  el('glowBack').addEventListener('click',()=>setTab(glowBackTo||'habits'));
+  el('glowBack').addEventListener('click',function(){setTab(glowBackTo||'habits');});
   document.querySelectorAll('[data-glow-cell]').forEach(function(b){b.addEventListener('click',function(){glowSelected=b.dataset.glowCell;renderGlow();const d=el('glowDetail');if(d)d.scrollIntoView({behavior:'smooth',block:'center'});});});
   const act=document.querySelector('[data-glow-activate]');if(act)act.addEventListener('click',function(){const res=glowActivate(act.dataset.glowActivate);renderGlow();if(res)showToast('Habitude ajoutée : '+res.preset.name+' avec son rythme.');});
-  const go=document.querySelector('[data-glow-habit]');if(go)go.addEventListener('click',()=>setTab('habits'));
+  const go=document.querySelector('[data-glow-habit]');if(go)go.addEventListener('click',function(){setTab('habits');});
   const nx=document.querySelector('[data-glow-next]');if(nx)nx.addEventListener('click',function(){glowSelected=nx.dataset.glowNext;renderGlow();const d=el('glowDetail');if(d)d.scrollIntoView({behavior:'smooth',block:'center'});});
   if(newly.length){const f=glowFind(newly[0]);if(f)showToast('Action ancrée : '+f.action.name+' !');}
 }
-
 let monthCursor=null,monthPane='calendrier',monthSeq=0,monthSaveTimer=null;
 function monthPlanFor(ym){
   state.monthPlans=(state.monthPlans&&typeof state.monthPlans==='object')?state.monthPlans:{};
