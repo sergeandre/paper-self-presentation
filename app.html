@@ -1447,6 +1447,7 @@ html[data-font] .brand-text strong,html[data-font] .page-title,html[data-font] .
 .habit-lib-full{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:1px}
 
 </style>
+<style id="v71-vierge-cleanup">#journalBridge{display:none!important}#psSyncSection{display:none!important}</style>
 
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
@@ -1866,9 +1867,9 @@ html[data-font] .brand-text strong,html[data-font] .page-title,html[data-font] .
 
 (() => {
   'use strict';
-  const KEY = 'thoughts-prive-v1';
-  const BACKUP_KEY='thoughts-prive-backup-v1';
-  const FULL_BACKUP_META='paper-self-fullbackup-meta-v1';
+  const KEY = 'paper-self-vierge-v1';
+  const BACKUP_KEY='paper-self-vierge-backup-v1';
+  const FULL_BACKUP_META='paper-self-vierge-fullbackup-meta-v1';
   const COLORS = ['#9c6b4a','#456676','#617861','#a3834c','#5d586a'];
   const THREAD_COLORS = [
     {id:'indigo',label:'Indigo',color:'#3f6076'},
@@ -2011,8 +2012,6 @@ function glowHabitPreset(p,a){
     s.musicVolume=(typeof s.musicVolume==='number'&&isFinite(s.musicVolume))?Math.max(0,Math.min(1,s.musicVolume)):0.32;
     s.palette=['washi','sakura','matcha','sumi'].includes(s.palette)?s.palette:'washi';
     s.font=['kaisei','shippori','georgia'].includes(s.font)?s.font:'kaisei';
-    /* v50 : le nouveau défi entre dans la banque et s'active une fois pour les carnets existants. */
-    try{const seedKey=KEY+'::v50-habit';const rawSeed=localStorage.getItem(KEY);if(rawSeed&&!localStorage.getItem(seedKey)){const hp=HABIT_PRESETS.find(x=>x.id==='hp41');if(hp&&!(s.trackers||[]).some(t=>t&&t.kind==='habit'&&(t.presetId===hp.id||String(t.name||'').toLowerCase()===hp.name.toLowerCase()))){let id='habit-hp41-v50';if(!(s.trackers||[]).some(t=>t&&t.id===id)){s.trackers.push({id:id,name:hp.name,kind:'habit',freq:hp.freq,days:hp.days||[],domain:hp.domain,presetId:hp.id,why:hp.why||''});s.entries[id]={};}}localStorage.setItem(seedKey,'1');}}catch(e){}
     /* v52 : rythmes personnalisés, calendrier scolaire et déclencheurs, sans effacer l’historique. */
     try{const habitsV52=(s.trackers||[]).filter(t=>t&&t.kind==='habit');habitsV52.forEach(h=>{const p=HABIT_PRESETS.find(x=>x.id===h.presetId)||HABIT_PRESETS.find(x=>String(x.name||'').toLowerCase()===String(h.name||'').toLowerCase());if(p){['weeklyTarget','optionalDays','flexibleWeek','schoolCalendar','optional','dependsOnPresetId'].forEach(k=>{if(h[k]===undefined&&p[k]!==undefined)h[k]=Array.isArray(p[k])?p[k].slice():p[k];});if(p.id==='hp25'&&(!h.freq||h.freq==='3x/semaine'))h.freq=p.freq;}if(/p[ée]riscol/i.test(String(h.name||''))&&!h.schoolCalendar){h.schoolCalendar='zoneA';if(!Array.isArray(h.days)||!h.days.length)h.days=['Lun','Mar','Jeu','Ven'];}if(h.dependsOnPresetId&&!h.dependsOn){const dep=habitsV52.find(x=>x.presetId===h.dependsOnPresetId);if(dep)h.dependsOn=dep.id;}if(h.presetId==='hp41'&&!h.dependsOn&&!h.dependsOnPresetId)h.dependsOnPresetId='hp25';});}catch(e){}
     return s;
@@ -2152,7 +2151,7 @@ function glowHabitPreset(p,a){
     });
   }
   /* Chat noir réaliste : perché au-dessus du motif, il change de place toutes les 25 minutes. */
-  const CAT_SPOT_KEY='thoughts-cat-spot',CAT_NEXT_KEY='thoughts-cat-next',CAT_EVERY=25*60*1000;
+  const CAT_SPOT_KEY='paper-self-vierge-cat-spot',CAT_NEXT_KEY='paper-self-vierge-cat-next',CAT_EVERY=25*60*1000;
   let catSpot=0,catNext=0,catPos=null,catAnim=null,catRaf=0;
   try{const a=parseInt(localStorage.getItem(CAT_SPOT_KEY)||'0',10),b=parseInt(localStorage.getItem(CAT_NEXT_KEY)||'0',10);if(Number.isFinite(a)&&a>=0)catSpot=a%12;if(Number.isFinite(b)&&b>0&&b<=Date.now()+CAT_EVERY)catNext=b;}catch(e){}
   if(!catNext)catNext=Date.now()+CAT_EVERY;
@@ -4315,7 +4314,7 @@ function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
   }
 
   /* ---------- Galerie de souvenirs (photos locales, IndexedDB) ---------- */
-  const PHOTO_DB='thoughts-souvenirs-v1',PHOTO_STORE='photos',COLORING_STORE='colorings';
+  const PHOTO_DB='paper-self-vierge-souvenirs-v1',PHOTO_STORE='photos',COLORING_STORE='colorings';
   let photoDBPromise=null, galleryMemory=[], galleryPhotos=[], galleryYear='all', gallerySeq=0, memoryEditingId=null, coloringMemory={};
   function getPhotoDB(){
     if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB indisponible'));
@@ -4628,7 +4627,7 @@ function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
   }
   function setMusicOn(on){
     musicOn=!!on;state.soundOn=musicOn;save();
-    try{localStorage.setItem('thoughts-sound',musicOn?'on':'off');}catch(e){}
+    try{localStorage.setItem('paper-self-vierge-sound',musicOn?'on':'off');}catch(e){}
     const m=el('bgMusic');
     if(m){if(musicOn){ensureMusicTrack();m.volume=musicVolume();m.play().catch(()=>{});}else{m.pause();}}
     paintSoundButton();refreshSettingsUI();
@@ -4682,7 +4681,7 @@ function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
     try{if(dlgSettings&&dlgSettings.open)dlgSettings.close();}catch(e){}
     const dlgConfirm=el('reset-dialog');try{if(dlgConfirm&&dlgConfirm.open)dlgConfirm.close();}catch(e){}
     try{const m=el('bgMusic');if(m)m.pause();}catch(e){}
-    try{const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('thoughts')===0)keys.push(k);}keys.forEach(k=>localStorage.removeItem(k));localStorage.removeItem(KEY);localStorage.setItem(KEY+'::v50-habit','1');}catch(e){}
+    try{const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.indexOf('thoughts')===0||k.indexOf('paper-self-vierge')===0))keys.push(k);}keys.forEach(k=>localStorage.removeItem(k));localStorage.removeItem(KEY);localStorage.setItem(KEY+'::v50-habit','1');}catch(e){}
     try{sessionStorage.clear();}catch(e){}
     try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}}catch(e){}
     try{await wipePhotoStore();}catch(e){}
@@ -4787,12 +4786,12 @@ function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
      Seuls les noms et états des habitudes des 14 derniers jours
      sont envoyés. Aucun journal, humeur, lettre ni photo.
      ============================================================ */
-  const PS_SYNC_URL = 'https://mantledb.sh/v2/paperself-serge-wz192t0mu7bm8srj/habitudes';
-  const PS_SYNC_KEY = '37bfbbf268733607647f3221808a5ef7c9126b9a15b3284ed948e12cc6dc334a';
-  const PS_SYNC_ON = 'paper-self-sync-on-v1';
-  const PS_SYNC_META = 'paper-self-sync-meta-v1';
+  const PS_SYNC_URL = '';
+  const PS_SYNC_KEY = '';
+  const PS_SYNC_ON = 'paper-self-vierge-sync-on-v1';
+  const PS_SYNC_META = 'paper-self-vierge-sync-meta-v1';
   let psSyncTimer = null, psSyncRetry = null, psSyncing = false;
-  function psSyncEnabled(){try{const v=localStorage.getItem(PS_SYNC_ON);return v==='1';}catch(e){return false;}}
+  function psSyncEnabled(){return false;}
   function psSyncMetaGet(){try{return JSON.parse(localStorage.getItem(PS_SYNC_META)||'{}')||{};}catch(e){return {};}}
   function psSyncMetaSet(o){try{localStorage.setItem(PS_SYNC_META,JSON.stringify(o||{}));}catch(e){}}
   function psIsoLocal(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -4993,7 +4992,7 @@ var ITEMS=[
  {id:'science',k:'\u56db',label:'Regards crois\u00e9s',c:'#b98a4a'},
  {id:'glowup',k:'\u4e94',label:'Glow up 2027',c:'#7c5560'}
 ];
-var RAIL_KEY='paper-self-rail-open-v1';
+var RAIL_KEY='paper-self-vierge-rail-open-v1';
 var reduced=false;try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
 function haptic(){try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}}
 function go(id){try{var p=document.querySelector('#carnet-dialog [data-menu-view="'+id+'"]');if(p){p.click();return;}}catch(e){}}
