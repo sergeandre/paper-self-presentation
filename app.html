@@ -3397,6 +3397,21 @@ function glowDetailHtml(p,a,status){
   return '';
 }
 function glowAnchoredCount(){let n=0;GLOW_PILLARS.forEach(function(p){p.actions.forEach(function(a){if(glowStatus(a.id)==='anchored')n++;});});return n;}
+const GLOW_SPORT_IDEAS=[
+  {name:'Marcher 30 minutes d’un bon pas',rhythm:'3 fois par semaine'},
+  {name:'Prendre les escaliers plutôt que l’ascenseur',rhythm:'Chaque jour'},
+  {name:'Faire 10 minutes de renforcement à la maison',rhythm:'2 fois par semaine'},
+  {name:'Courir ou marcher vite 20 minutes',rhythm:'2 fois par semaine'},
+  {name:'Faire du vélo ou descendre un arrêt plus tôt',rhythm:'3 fois par semaine'},
+  {name:'Danser sur deux ou trois chansons',rhythm:'2 fois par semaine'},
+  {name:'Étirements doux ou yoga 10 minutes',rhythm:'3 fois par semaine'},
+  {name:'Sortir marcher en nature ou bouger entre amis',rhythm:'1 fois par semaine'}
+];
+function glowIdeasForPillar(label){
+  const t=String(label||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(/(sport|bouger|forme|corps|muscle|activite physique|course|running|fitness|sante|mouvement)/.test(t))return GLOW_SPORT_IDEAS;
+  return [];
+}
 let glowWizard=null;
 const GLOW_PALETTE=[{c:'#bf6853',s:'#fbebe5'},{c:'#ad8333',s:'#fbf1d9'},{c:'#895c91',s:'#f3e9f4'},{c:'#4f7fa8',s:'#e8f1f8'},{c:'#54977d',s:'#e6f3ec'},{c:'#b25c7a',s:'#f9e8ef'},{c:'#4a8b9c',s:'#e5f2f5'},{c:'#6b6f8a',s:'#eceef5'}];
 function glowSyncCustom(){
@@ -3426,9 +3441,19 @@ function glowRenderSetupPillars(){
 }
 function glowRenderSetupActions(){
   const w=glowWizard,i=w.idx,p=w.pillars[i],col=GLOW_PALETTE[i%8];let fields='';
-  for(let j=0;j<8;j++){const old=(p.actions&&p.actions[j])||{};fields+='<div class="glow-field">Action '+(j+1)+'<div class="glow-actions-row"><input type="text" id="glow-act-name-'+j+'" maxlength="60" placeholder="Ex. Marcher 30 minutes" value="'+esc(old.name||'').replace(/"/g,'&quot;')+'" required><input type="text" id="glow-act-rhythm-'+j+'" maxlength="60" placeholder="Ex. 3 fois par semaine" value="'+esc(old.rhythm||'').replace(/"/g,'&quot;')+'" required></div></div>';}
+  const ideas=glowIdeasForPillar(p.label);
+  for(let j=0;j<8;j++){
+    const old=(p.actions&&p.actions[j])||{};
+    const idea=ideas[j]||{};
+    const nameVal=old.name!==undefined?old.name:(idea.name||'');
+    const rhythmVal=old.rhythm!==undefined?old.rhythm:(idea.rhythm||'');
+    const namePh=idea.name||'Ex. Marcher 30 minutes';
+    const rhythmPh=idea.rhythm||'Ex. 3 fois par semaine';
+    fields+='<div class="glow-field">Action '+(j+1)+'<div class="glow-actions-row"><input type="text" id="glow-act-name-'+j+'" maxlength="60" placeholder="'+esc(namePh).replace(/"/g,'&quot;')+'" value="'+esc(nameVal).replace(/"/g,'&quot;')+'" required><input type="text" id="glow-act-rhythm-'+j+'" maxlength="60" placeholder="'+esc(rhythmPh).replace(/"/g,'&quot;')+'" value="'+esc(rhythmVal).replace(/"/g,'&quot;')+'" required></div></div>';
+  }
+  const ideaNote=ideas.length?'<div style="background:#eef4e8;border:1px solid #c9d8bf;border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;color:#35452f"><b>Huit idées pour te projeter autour du sport et du mouvement.</b> Garde, modifie ou remplace celles qui ne te parlent pas : ces champs restent entièrement libres.</div>':'';
   return '<section class="view glow-view">'+glowShellCss()+'<div class="glow-top"><button type="button" class="glow-back" id="glowCancel" aria-label="Retour">←</button></div>'+
-  '<form class="glow-setup" id="glowActionForm"><span class="glow-count">Étape 2 sur 2 · Pilier '+(i+1)+' sur 8</span><h2 style="color:'+col.c+'">'+esc(p.label)+'</h2><p>Écris <b>huit actions concrètes</b> pour ce grand objectif, chacune avec un rythme précis et réalisable avec ton temps. Tu pourras les activer une par une ; aucune ne démarre automatiquement.</p>'+fields+'<button type="submit" class="btn btn-primary btn-block">'+(i<7?'Enregistrer et passer au pilier suivant':'Terminer ma matrice')+'</button></form></section>';
+  '<form class="glow-setup" id="glowActionForm"><span class="glow-count">Étape 2 sur 2 · Pilier '+(i+1)+' sur 8</span><h2 style="color:'+col.c+'">'+esc(p.label)+'</h2><p>Écris <b>huit actions concrètes</b> pour ce grand objectif, chacune avec un rythme précis et réalisable avec ton temps. Tu pourras les activer une par une ; aucune ne démarre automatiquement.</p>'+ideaNote+fields+'<button type="submit" class="btn btn-primary btn-block">'+(i<7?'Enregistrer et passer au pilier suivant':'Terminer ma matrice')+'</button></form></section>';
 }
 function renderGlow(){
   if(tab!=='glowup')return;
