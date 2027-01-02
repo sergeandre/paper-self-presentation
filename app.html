@@ -1857,7 +1857,7 @@ html[data-font] .brand-text strong,html[data-font] .page-title,html[data-font] .
             <button type="button" class="carnet-menu-btn carnet-menu-glow" data-menu-view="glowup"><span class="carnet-menu-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.8l1.5 3.2 3.5.5-2.6 2.4.7 3.5-3.1-1.7-3.1 1.7.7-3.5-2.6-2.4 3.5-.5z"/></svg></span><span class="carnet-menu-copy"><strong>Glow up 2027</strong><small>Mes objectifs, mes actions et mes ancrages</small></span><span class="carnet-menu-arrow" aria-hidden="true">›</span></button>
           </div>
         </section>
-        <footer class="settings-foot">Paper Self · v86 · édition vierge</footer>
+        <footer class="settings-foot">Paper Self · v87 · édition vierge</footer>
       </div>
     </div>
   </dialog>
@@ -1930,7 +1930,7 @@ html[data-font] .brand-text strong,html[data-font] .page-title,html[data-font] .
           <p class="settings-help">Efface toutes tes pensées, humeurs, habitudes, lettres, souvenirs et réglages de Paper Self sur cet appareil. Cette action est définitive.</p>
           <button type="button" class="settings-reset-btn" id="resetAllBtn">Tout effacer et réinitialiser</button>
         </section>
-        <footer class="settings-foot">Paper Self · v86 · édition vierge<br>Tes pensées, ton humeur et tes lettres restent sur cet appareil. Seules les habitudes cochées sont synchronisées si tu l’autorises.</footer>
+        <footer class="settings-foot">Paper Self · v87 · édition vierge<br>Tes pensées, ton humeur et tes lettres restent sur cet appareil. Seules les habitudes cochées sont synchronisées si tu l’autorises.</footer>
       </div>
     </div>
   </dialog>
@@ -3712,7 +3712,7 @@ const pick=firstActive||firstLocked;let focus='';
   if(sel&&window.matchMedia('(max-width:600px)').matches){const sd=el('glowDetail'),bd=document.querySelector('.glow-sheet-backdrop');if(bd)document.body.appendChild(bd);if(sd)document.body.appendChild(sd);}
   if(newly.length){const f=glowFind(newly[0]);if(f)showToast('Action ancrée : '+f.action.name+' !');}
 }
-let monthCursor=null,monthPane='calendrier',monthSeq=0,monthSaveTimer=null,monthEditBucketId=null;
+let monthCursor=null,monthPane='calendrier',monthSeq=0,monthSaveTimer=null,monthEditBucketId=null,monthBucketPhotoPrompt=null,pendingBucketMemory=null;
 function monthPlanFor(ym){
   state.monthPlans=(state.monthPlans&&typeof state.monthPlans==='object')?state.monthPlans:{};
   let p=state.monthPlans[ym];
@@ -3739,12 +3739,12 @@ function monthPlanStats(ym){
   state.threads.forEach(function(t){(t.thoughts||[]).forEach(function(x){if(localDateOf(x.createdAt).slice(0,7)===ym)thoughts++;});});
   return {moodDays:Object.keys(moodDates).length,checks:checks,thoughts:thoughts};
 }
-function monthMusicStats(ym){
+function musicStatsForPrefix(prefix){
   const byTitle={},dates={};
   Object.keys(state.daily||{}).forEach(function(tid){
     const days=state.daily[tid]||{};
     Object.keys(days).forEach(function(d){
-      if(d.slice(0,7)!==ym)return;
+      if(d.slice(0,prefix.length)!==prefix)return;
       const raw=String((days[d]||{}).music||'').trim().replace(/\s+/g,' ');
       if(!raw)return;
       const key=raw.toLocaleLowerCase('fr-FR');
@@ -3752,15 +3752,73 @@ function monthMusicStats(ym){
       byTitle[key].days[d]=1;dates[d]=1;
     });
   });
-  const list=Object.keys(byTitle).map(function(k){const ds=Object.keys(byTitle[k].days).sort();return {text:byTitle[k].text,count:ds.length,last:ds[ds.length-1]||''};}).sort(function(a,b){return b.count-a.count||String(b.last).localeCompare(String(a.last))||a.text.localeCompare(b.text,'fr');});
+  const list=Object.keys(byTitle).map(function(k){const ds=Object.keys(byTitle[k].days).sort();return {text:byTitle[k].text,count:ds.length,last:ds[ds.length-1]||'',days:ds};}).sort(function(a,b){return b.count-a.count||String(b.last).localeCompare(String(a.last))||a.text.localeCompare(b.text,'fr');});
   return {list:list,notes:Object.keys(dates).length};
+}
+function monthMusicStats(ym){return musicStatsForPrefix(ym);}
+function yearMusicStats(y){return musicStatsForPrefix(String(y));}
+function musicMoodMix(days){
+  const t=state.trackers.find(function(x){return x&&x.kind==='mood';});if(!t)return null;
+  const a=state.entries[t.id]||{},b=state.entries2[t.id]||{},counts={};
+  (days||[]).forEach(function(d){
+    const ids=(typeof moodIdsForDate==='function'?moodIdsForDate(t.id,d,a,b):[])||[];
+    const uniq=ids.filter(function(v,i,arr){return v&&arr.indexOf(v)===i;});
+    uniq.forEach(function(v){counts[v]=(counts[v]||0)+1;});
+  });
+  let best='',n=0;Object.keys(counts).forEach(function(k){if(counts[k]>n){n=counts[k];best=k;}});
+  if(!best)return null;
+  return {label:moodIdLabel(best),color:moodColorForId(best),count:n};
+}
+function musicCardHtml(mu,title,periodText,emptyHtml,extraClass){
+  if(!mu.list.length)return emptyHtml||'';
+  const top=mu.list[0],mix=musicMoodMix(top.days);
+  const rest=mu.list.slice(1,4).map(function(x){return '<span><i>'+esc(x.text)+'</i><b>'+x.count+' j</b></span>';}).join('');
+  let sub=top.count+' jour'+(top.count===1?'':'s')+' noté'+(top.count===1?'':'s')+' '+periodText;
+  if(mix)sub+=' · souvent avec <span class="mp-mix"><i style="background:'+esc(mix.color)+'"></i>'+esc(mix.label)+'</span>';
+  return '<div class="mp-music'+(extraClass?' '+extraClass:'')+'"><div class="mp-music-head"><span class="mp-music-kicker">'+esc(title)+'</span><span class="mp-music-count">'+mu.notes+' jour'+(mu.notes===1?'':'s')+' avec une musique</span></div><div class="mp-music-top"><span class="mp-music-note" aria-hidden="true">♪</span><div><strong>'+esc(top.text)+'</strong><small>'+sub+'</small></div></div>'+(rest?'<div class="mp-music-rest">'+rest+'</div>':'')+'</div>';
 }
 function monthMusicHtml(ym){
   const mu=monthMusicStats(ym);
-  if(!mu.list.length)return '<div class="mp-music empty"><span class="mp-music-kicker">Bande-son du mois</span><p>Note un titre dans « Musique du jour » côté Mood : il reviendra ici dans ton bilan.</p></div>';
-  const top=mu.list[0];
-  const rest=mu.list.slice(1,4).map(function(x){return '<span><i>'+esc(x.text)+'</i><b>'+x.count+' j</b></span>';}).join('');
-  return '<div class="mp-music"><div class="mp-music-head"><span class="mp-music-kicker">Bande-son du mois</span><span class="mp-music-count">'+mu.notes+' jour'+(mu.notes===1?'':'s')+' avec une musique</span></div><div class="mp-music-top"><span class="mp-music-note" aria-hidden="true">♪</span><div><strong>'+esc(top.text)+'</strong><small>'+top.count+' jour'+(top.count===1?'':'s')+' noté'+(top.count===1?'':'s')+' ce mois-ci</small></div></div>'+(rest?'<div class="mp-music-rest">'+rest+'</div>':'')+'</div>';
+  return musicCardHtml(mu,'Bande-son du mois','ce mois-ci','<div class="mp-music empty"><span class="mp-music-kicker">Bande-son du mois</span><p>Note un titre dans « Musique du jour » côté Mood : il reviendra ici dans ton bilan.</p></div>');
+}
+function monthFocusStats(ym){
+  let minutes=0,sessions=0,prioDone=0,prioTotal=0;
+  Object.keys(state.focusLog||{}).forEach(function(d){if(d.slice(0,7)===ym){const n=Number(state.focusLog[d])||0;if(n>0)minutes+=n;}});
+  Object.keys(state.focusSessions||{}).forEach(function(d){if(d.slice(0,7)===ym)sessions+=Number(state.focusSessions[d])||0;});
+  const fp=state.focusPriorities||{},seen={};
+  function countPrio(k,list){if(!Array.isArray(list))return;seen[k]=1;list.forEach(function(p){if(!p||!String(p.text||'').trim())return;prioTotal++;if(p.done)prioDone++;});}
+  Object.keys(fp).forEach(function(k){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&k.slice(0,7)===ym)countPrio(k,fp[k]);});
+  const cur=fp._session;if(cur&&cur.date&&cur.date.slice(0,7)===ym&&!seen[cur.date])countPrio(cur.date,cur.priorities);
+  return {minutes:minutes,sessions:sessions,prioDone:prioDone,prioTotal:prioTotal};
+}
+function monthLetterStats(ym){
+  let written=0,opened=0;
+  (state.letters||[]).forEach(function(l){
+    if(localDateOf(l.createdAt).slice(0,7)===ym)written++;
+    if(l.openedAt&&localDateOf(l.openedAt).slice(0,7)===ym)opened++;
+  });
+  return {written:written,opened:opened};
+}
+function monthThoughtHighlight(ym){
+  const list=[];
+  (state.threads||[]).forEach(function(t){
+    (t.thoughts||[]).forEach(function(x){
+      const raw=String(x&&x.text||'').replace(/\s+/g,' ').trim();
+      if(!raw||localDateOf(x.createdAt).slice(0,7)!==ym)return;
+      list.push({text:raw,createdAt:x.createdAt||'',threadId:t.id,threadTitle:t.title||'Pensées',color:t.color||''});
+    });
+  });
+  if(!list.length)return null;
+  list.sort(function(a,b){const la=a.text.length>240?240-(a.text.length-240)*.2:a.text.length;const lb=b.text.length>240?240-(b.text.length-240)*.2:b.text.length;return lb-la||String(b.createdAt).localeCompare(String(a.createdAt));});
+  const best=list[0],raw=best.text;
+  return {excerpt:raw.length>190?raw.slice(0,187).trim()+'…':raw,date:localDateOf(best.createdAt),threadId:best.threadId,threadTitle:best.threadTitle,color:best.color};
+}
+function monthLinksHtml(ym){
+  const f=monthFocusStats(ym),l=monthLetterStats(ym),th=monthThoughtHighlight(ym);
+  const focusHtml='<div class="mp-link-card"><span class="mp-link-kicker">Focus</span><div class="mp-link-big"><strong>'+f.minutes+' min</strong><span>de calme · '+f.sessions+' session'+(f.sessions>1?'s':'')+'</span></div><p>'+f.prioDone+' priorité'+(f.prioDone>1?'s':'')+' terminée'+(f.prioDone>1?'s':'')+'</p></div>';
+  const lettersHtml='<div class="mp-link-card"><span class="mp-link-kicker">Lettres</span><div class="mp-link-big"><strong>'+l.written+'</strong><span>écrite'+(l.written>1?'s':'')+' ce mois-ci</span></div><p>'+l.opened+' lettre'+(l.opened>1?'s':'')+' ouverte'+(l.opened>1?'s':'')+'</p></div>';
+  const thoughtHtml=th?'<button type="button" class="mp-thought-card" data-bilan-thread="'+esc(th.threadId)+'"><span class="mp-link-kicker">Pensée du mois</span><blockquote>« '+esc(th.excerpt)+' »</blockquote><small><span>'+esc(th.threadTitle)+' · '+esc(formatDate(th.date))+'</span><b>Ouvrir ›</b></small></button>':'<div class="mp-thought-card empty"><span class="mp-link-kicker">Pensée du mois</span><p>Une phrase écrite dans tes pensées ce mois-ci remontera ici.</p></div>';
+  return '<div class="mp-links"><div class="mp-links-head"><h3>Les liens du mois</h3><span>Entre tes modules</span></div><div class="mp-link-grid">'+focusHtml+lettersHtml+'</div>'+thoughtHtml+'</div>';
 }
 function hydrateMonthPhotos(seq,ym){
   if(typeof photoAll!=='function')return;
@@ -3806,12 +3864,13 @@ function renderMonth(){
   const prios=[0,1,2].map(function(i){return '<div class="mp-prio-row"><b>'+(i+1)+'</b><input type="text" maxlength="100" data-month-priority="'+i+'" value="'+esc(plan.priorities[i]||'')+'" placeholder="'+esc(prioPlace[i])+'" aria-label="Priorité '+(i+1)+' du mois"></div>';}).join('');
   const prioritiesBlock='<div class="mp-priorities"><div class="mp-prio-head"><h2>Mes priorités</h2><span>3 maximum</span></div>'+prios+'</div>';
   const doneCount=plan.bucket.filter(x=>x.done).length;
-  const bucketBody=plan.bucket.length?'<div class="mp-bucket-list">'+plan.bucket.map(function(it){return it.id===monthEditBucketId?'<div class="mp-bucket-item editing"><input type="text" class="mp-bucket-edit-input" data-month-bucket-input="'+esc(it.id)+'" maxlength="120" value="'+esc(it.text)+'" aria-label="Modifier cet élément"><button type="button" class="mp-bucket-save" data-month-bucket-save="'+esc(it.id)+'">OK</button><button type="button" class="mp-bucket-cancel" data-month-bucket-cancel="'+esc(it.id)+'" aria-label="Annuler la modification">×</button></div>':'<div class="mp-bucket-item'+(it.done?' done':'')+'"><button type="button" class="mp-bucket-check" data-month-bucket-toggle="'+esc(it.id)+'" aria-label="'+(it.done?'Marquer comme à faire':'Marquer comme fait')+'">'+(it.done?'✓':'')+'</button><span class="mp-bucket-text">'+esc(it.text)+'</span><button type="button" class="mp-bucket-edit" data-month-bucket-edit="'+esc(it.id)+'" aria-label="Modifier cet élément">✎</button><button type="button" class="mp-bucket-del" data-month-bucket-del="'+esc(it.id)+'" aria-label="Supprimer cet élément">×</button></div>';}).join('')+'</div>':'<div class="mp-empty"><b>Un peu de fantaisie</b>Note ici une chose que tu as envie de vivre ce mois-ci.</div>';
+  const bucketBody=plan.bucket.length?'<div class="mp-bucket-list">'+plan.bucket.map(function(it){return it.id===monthEditBucketId?'<div class="mp-bucket-item editing"><input type="text" class="mp-bucket-edit-input" data-month-bucket-input="'+esc(it.id)+'" maxlength="120" value="'+esc(it.text)+'" aria-label="Modifier cet élément"><button type="button" class="mp-bucket-save" data-month-bucket-save="'+esc(it.id)+'">OK</button><button type="button" class="mp-bucket-cancel" data-month-bucket-cancel="'+esc(it.id)+'" aria-label="Annuler la modification">×</button></div>':'<div class="mp-bucket-entry"><div class="mp-bucket-item'+(it.done?' done':'')+'"><button type="button" class="mp-bucket-check" data-month-bucket-toggle="'+esc(it.id)+'" aria-label="'+(it.done?'Marquer comme à faire':'Marquer comme fait')+'">'+(it.done?'✓':'')+'</button><span class="mp-bucket-text">'+esc(it.text)+'</span>'+(it.done?'<button type="button" class="mp-bucket-photo'+(it.memoryId?' linked':'')+'" data-month-bucket-photo="'+esc(it.id)+'" aria-label="Épingler une photo souvenir">📷</button>':'')+'<button type="button" class="mp-bucket-edit" data-month-bucket-edit="'+esc(it.id)+'" aria-label="Modifier cet élément">✎</button><button type="button" class="mp-bucket-del" data-month-bucket-del="'+esc(it.id)+'" aria-label="Supprimer cet élément">×</button></div>'+(it.done&&monthBucketPhotoPrompt===it.id?'<div class="mp-bucket-photo-prompt"><span>Envie réalisée ✨</span><button type="button" class="mp-bucket-photo-add" data-month-bucket-photo="'+esc(it.id)+'">Épingler une photo</button><button type="button" class="mp-bucket-photo-later" data-month-bucket-photo-dismiss="'+esc(it.id)+'">Plus tard</button></div>':'')+'</div>';}).join('')+'</div>':'<div class="mp-empty"><b>Un peu de fantaisie</b>Note ici une chose que tu as envie de vivre ce mois-ci.</div>';
   const bucketPane='<div class="mp-paper"><div class="mp-card-title"><h2>Ma bucket list</h2><span>'+(plan.bucket.length?doneCount+' sur '+plan.bucket.length+' faits':'à remplir')+'</span></div><p class="mp-card-sub">Les petites envies, les défis et les moments à vivre ce mois-ci.</p>'+bucketBody+'<div class="mp-add-row"><input id="monthBucketInput" type="text" maxlength="120" placeholder="Une envie à vivre ce mois-ci…" aria-label="Nouvel élément de bucket list"><button type="button" id="monthBucketAdd">Ajouter</button></div></div>';
   const visionPane='<div class="mp-paper"><div class="mp-card-title"><h2>Mon vision board</h2></div><p class="mp-card-sub">Une phrase pour donner le ton, et les instants qui ont compté.</p><label class="mp-phrase-label" for="monthPhrase">Ma phrase du mois</label><textarea id="monthPhrase" class="mp-phrase" rows="2" maxlength="240" placeholder="Ce que je veux ressentir ce mois-ci…">'+esc(plan.vision)+'</textarea><details class="mp-priorities-fold"><summary>Mes priorités du mois</summary>'+prioritiesBlock+'</details><div id="monthVisionPhotos"><div class="mp-vision-empty"><b>Je feuillette tes souvenirs…</b>Un instant.</div></div><p class="mp-vision-note" id="monthVisionNote" style="display:none">Les photos de ce mois dans Souvenirs apparaissent ici automatiquement.</p><button type="button" class="mp-link-btn" data-month-goto-gallery>Ouvrir mes souvenirs ›</button></div>';
   const st=monthPlanStats(ym);
   const musicHtml=monthMusicHtml(ym);
-  const bilanPane='<div class="mp-paper"><div class="mp-card-title"><h2>Mon bilan</h2><span>Ce que je garde</span></div><p class="mp-card-sub">Les chiffres du mois, puis tes mots.</p><div class="mp-stats"><div class="mp-stat"><strong>'+st.moodDays+'</strong><span>jour'+(st.moodDays===1?'':'s')+' d’humeur noté'+(st.moodDays===1?'':'s')+'</span></div><div class="mp-stat"><strong>'+st.checks+'</strong><span>habitude'+(st.checks===1?'':'s')+' cochée'+(st.checks===1?'':'s')+'</span></div><div class="mp-stat"><strong>'+st.thoughts+'</strong><span>pensée'+(st.thoughts===1?'':'s')+' écrite'+(st.thoughts===1?'':'s')+'</span></div><div class="mp-stat"><strong id="monthPhotoCount">…</strong><span>photos souvenirs du mois</span></div></div>'+musicHtml+'<label class="mp-phrase-label" for="monthReview">Mon bilan du mois</label><textarea id="monthReview" class="mp-review" rows="7" placeholder="Ce que je retiens, ce que je lâche, ce que je continue…">'+esc(plan.review)+'</textarea><p class="mp-save-note">Enregistré automatiquement sur cet appareil.</p></div>';
+  const linksHtml=monthLinksHtml(ym);
+  const bilanPane='<div class="mp-paper"><div class="mp-card-title"><h2>Mon bilan</h2><span>Ce que je garde</span></div><p class="mp-card-sub">Les chiffres du mois, puis tes mots.</p><div class="mp-stats"><div class="mp-stat"><strong>'+st.moodDays+'</strong><span>jour'+(st.moodDays===1?'':'s')+' d’humeur noté'+(st.moodDays===1?'':'s')+'</span></div><div class="mp-stat"><strong>'+st.checks+'</strong><span>habitude'+(st.checks===1?'':'s')+' cochée'+(st.checks===1?'':'s')+'</span></div><div class="mp-stat"><strong>'+st.thoughts+'</strong><span>pensée'+(st.thoughts===1?'':'s')+' écrite'+(st.thoughts===1?'':'s')+'</span></div><div class="mp-stat"><strong id="monthPhotoCount">…</strong><span>photos souvenirs du mois</span></div></div>'+musicHtml+linksHtml+'<label class="mp-phrase-label" for="monthReview">Mon bilan du mois</label><textarea id="monthReview" class="mp-review" rows="7" placeholder="Ce que je retiens, ce que je lâche, ce que je continue…">'+esc(plan.review)+'</textarea><p class="mp-save-note">Enregistré automatiquement sur cet appareil.</p></div>';
   const tabs=[['vision','Vision'],['bucket','Bucket list'],['bilan','Bilan']];
   const tabsHtml=tabs.map(function(t){return '<button type="button" class="month-tab'+(monthPane===t[0]?' active':'')+'" data-month-pane="'+t[0]+'">'+t[1]+'</button>';}).join('');
   const pane=monthPane==='bucket'?bucketPane:monthPane==='vision'?visionPane:bilanPane;
@@ -3821,15 +3880,17 @@ function renderMonth(){
     +pane
     +'<p class="mp-foot">Mon mois · '+(isCurrentMonth(ym)?'mois en cours':'archives')+' · tout reste dans ce navigateur.</p></section>';
   el('monthBack').addEventListener('click',()=>setTab('threads'));
-  el('monthPrev').addEventListener('click',function(){monthEditBucketId=null;monthCursor=shiftMonth(ym,-1);renderMonth();});
-  el('monthNext').addEventListener('click',function(){monthEditBucketId=null;monthCursor=shiftMonth(ym,1);renderMonth();});
-  document.querySelectorAll('[data-month-pane]').forEach(function(b){b.addEventListener('click',function(){monthPane=b.dataset.monthPane;monthEditBucketId=null;renderMonth();});});
+  el('monthPrev').addEventListener('click',function(){monthEditBucketId=null;monthBucketPhotoPrompt=null;monthCursor=shiftMonth(ym,-1);renderMonth();});
+  el('monthNext').addEventListener('click',function(){monthEditBucketId=null;monthBucketPhotoPrompt=null;monthCursor=shiftMonth(ym,1);renderMonth();});
+  document.querySelectorAll('[data-month-pane]').forEach(function(b){b.addEventListener('click',function(){monthPane=b.dataset.monthPane;monthEditBucketId=null;monthBucketPhotoPrompt=null;renderMonth();});});
   document.querySelectorAll('[data-month-day]').forEach(function(b){b.addEventListener('click',function(){const date=b.dataset.monthDay;if(date>todayISO())return;const mood=state.trackers.find(t=>t.kind==='mood');if(mood){selectedTrackerId=mood.id;selectedMoodDate=date;moodMonth=date.slice(0,7);}setTab('mood');});});
   document.querySelectorAll('[data-month-priority]').forEach(function(inp){inp.addEventListener('input',function(){const i=parseInt(inp.dataset.monthPriority,10)||0;const p=monthPlanFor(ym);p.priorities[i]=inp.value;scheduleMonthSave();});inp.addEventListener('blur',function(){if(monthSaveTimer){clearTimeout(monthSaveTimer);monthSaveTimer=null;}save();});});
   const ba=el('monthBucketAdd');if(ba)ba.addEventListener('click',addMonthBucket);
   const bi=el('monthBucketInput');if(bi)bi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addMonthBucket();}});
   function addMonthBucket(){const inp=el('monthBucketInput');const text=(inp?inp.value:'').trim();if(!text)return;const p=monthPlanFor(ym);p.bucket.push({id:uid('bl'),text:text,done:false});save();renderMonth();setTimeout(function(){const x=el('monthBucketInput');if(x)x.focus();},60);}
-  document.querySelectorAll('[data-month-bucket-toggle]').forEach(function(b){b.addEventListener('click',function(){const p=monthPlanFor(ym),it=p.bucket.find(x=>x.id===b.dataset.monthBucketToggle);if(!it)return;it.done=!it.done;save();renderMonth();});});
+  document.querySelectorAll('[data-month-bucket-toggle]').forEach(function(b){b.addEventListener('click',function(){const p=monthPlanFor(ym),it=p.bucket.find(x=>x.id===b.dataset.monthBucketToggle);if(!it)return;it.done=!it.done;monthBucketPhotoPrompt=it.done?it.id:null;save();renderMonth();});});
+  document.querySelectorAll('[data-month-bucket-photo]').forEach(function(b){b.addEventListener('click',async function(){const p=monthPlanFor(ym),it=p.bucket.find(x=>x.id===b.dataset.monthBucketPhoto);if(!it)return;if(it.memoryId){try{const photos=await photoAll();galleryPhotos=photos;if(photos.some(x=>x.id===it.memoryId)){openMemoryDialog(it.memoryId);return;}}catch(e){}}pendingBucketMemory={id:it.id,text:it.text,ym:ym};monthBucketPhotoPrompt=null;renderMonth();const fi=el('memoryFileInput');if(fi){showToast('Choisis une photo souvenir.');fi.click();}});});
+  document.querySelectorAll('[data-month-bucket-photo-dismiss]').forEach(function(b){b.addEventListener('click',function(){monthBucketPhotoPrompt=null;renderMonth();});});
   document.querySelectorAll('[data-month-bucket-edit]').forEach(function(b){b.addEventListener('click',function(){monthEditBucketId=b.dataset.monthBucketEdit;renderMonth();setTimeout(function(){const x=document.querySelector('[data-month-bucket-input]');if(x){x.focus();try{x.select();}catch(e){}}},50);});});
   function saveMonthBucket(id){const x=document.querySelector('[data-month-bucket-input]');const v=(x?x.value:'').trim();if(!v){showToast('Écris un texte pour cet élément.');if(x)x.focus();return;}const p=monthPlanFor(ym),it=p.bucket.find(y=>y.id===id);if(it){it.text=v;save();}monthEditBucketId=null;renderMonth();showToast('Élément modifié.');}
   document.querySelectorAll('[data-month-bucket-save]').forEach(function(b){b.addEventListener('click',function(){saveMonthBucket(b.dataset.monthBucketSave);});});
@@ -3839,6 +3900,7 @@ function renderMonth(){
   const ph=el('monthPhrase');if(ph)ph.addEventListener('input',function(){monthPlanFor(ym).vision=ph.value;scheduleMonthSave();});
   const rv=el('monthReview');if(rv)rv.addEventListener('input',function(){monthPlanFor(ym).review=rv.value;scheduleMonthSave();});
   const gg=document.querySelector('[data-month-goto-gallery]');if(gg)gg.addEventListener('click',()=>setTab('gallery'));
+  document.querySelectorAll('[data-bilan-thread]').forEach(function(b){b.addEventListener('click',function(){tab='threads';activeThreadId=b.dataset.bilanThread;render();window.scrollTo(0,0);});});
   hydrateMonthPhotos(seq,ym);
 }
 function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
@@ -4728,21 +4790,25 @@ function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
     return todayISO();
   }
   async function addMemoryFiles(fileList){
+    const pending=pendingBucketMemory||null;pendingBucketMemory=null;
     const files=[...fileList].filter(f=>!f.type||f.type.startsWith('image/'));
     if(!files.length){showToast('Choisis une image.');return;}
     showToast(files.length===1?'Je prépare ton souvenir…':'Je prépare tes '+files.length+' souvenirs…');
-    let n=0;
+    let n=0,linked=0;
     for(const f of files){
       try{
-        const c=await compressMemoryFile(f);
-        await photoPut({id:uid('souvenir'),dataUrl:c.dataUrl,thumb:c.thumb,date:await photoDateFromFile(f),caption:'',mood:'',fav:false,createdAt:new Date().toISOString()});
+        const c=await compressMemoryFile(f),id=uid('souvenir');
+        const rec={id:id,dataUrl:c.dataUrl,thumb:c.thumb,date:pending?todayISO():await photoDateFromFile(f),caption:pending?String(pending.text||'').slice(0,120):'',mood:'',fav:false,createdAt:new Date().toISOString()};
+        if(pending){rec.bucketId=pending.id;rec.bucketMonth=pending.ym;}
+        await photoPut(rec);
+        if(pending&&!linked){try{const p=monthPlanFor(pending.ym),it=p.bucket.find(x=>x.id===pending.id);if(it){it.memoryId=id;save();linked=1;}}catch(e){}}
         n++;
       }catch(e){console.warn('Souvenir ignoré',e);}
     }
-    if(n){showToast(n===1?'Souvenir épinglé.':n+' souvenirs épinglés.');if(tab==='gallery')renderGallery();}
+    if(n){showToast(n===1?'Souvenir épinglé.':n+' souvenirs épinglés.');if(tab==='gallery')renderGallery();if(tab==='month')renderMonth();}
     else showToast('Aucune photo n’a pu être ajoutée.');
   }
-  function memoryCardHtml(p,i){
+function memoryCardHtml(p,i){
     const mood=MOODS.find(m=>m.id===p.mood);
     const tilt=[-1.8,1.2,-.8,1.7,-1.1,.9][i%6];
     const caption=(p.caption||'').trim();
@@ -4827,8 +4893,8 @@ function isCurrentMonth(ym){return ym===todayISO().slice(0,7);}
     if(cam)cam.addEventListener('change',async e=>{const fl=[...e.target.files];e.target.value='';await addMemoryFiles(fl);});
     if(imp)imp.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)await importMemoriesFile(f);});
     view.addEventListener('click',e=>{
-      const add=e.target.closest('[data-memory-add]');if(add){if(file)file.click();return;}
-      const camBtn=e.target.closest('[data-memory-cam]');if(camBtn){if(cam)cam.click();return;}
+      const add=e.target.closest('[data-memory-add]');if(add){pendingBucketMemory=null;if(file)file.click();return;}
+      const camBtn=e.target.closest('[data-memory-cam]');if(camBtn){pendingBucketMemory=null;if(cam)cam.click();return;}
       const exp=e.target.closest('[data-memory-export]');if(exp){exportMemories();return;}
       const impBtn=e.target.closest('[data-memory-import]');if(impBtn){if(imp)imp.click();return;}
       const card=e.target.closest('[data-memory-id]');if(card){openMemoryDialog(card.dataset.memoryId);return;}
@@ -5216,10 +5282,10 @@ const PS_POOLS={
     'De quoi ce fil a-t-il besoin pour continuer à vivre ?'
   ]
 };
-const PS_ROLE_BY_TITLE={ristan:'enfant',leopold:'enfant',louise:'enfant',perso:'perso',personnel:'perso',maison:'maison'};
+const PS_ROLE_BY_TITLE={perso:'perso',personnel:'perso',maison:'maison'};
 function psInferRole(title){return PS_ROLE_BY_TITLE[psNormTitle(title)]||'autre';}
 let psThreadsMigrated=false;
-(state.threads||[]).forEach(function(t){if(!t||t.dailyThread)return;const r=PS_ROLE_BY_TITLE[psNormTitle(t.title)];if(r){t.dailyThread=true;t.dailyRole=r;psThreadsMigrated=true;}});
+(state.threads||[]).forEach(function(t){if(!t||t.dailyThread||t.dailyDisabled)return;const r=PS_ROLE_BY_TITLE[psNormTitle(t.title)];if(r){t.dailyThread=true;t.dailyRole=r;psThreadsMigrated=true;}});
 if(psThreadsMigrated)save();
 function psPool(role){return (PS_POOLS[role]||PS_POOLS.autre).map(function(text,i){return {id:role+'-'+String(i+1).padStart(2,'0'),text:text,roles:[role]};});}
 function psEligible(t){
@@ -5246,7 +5312,7 @@ function psDailySectionHtml(){
   const today=todayISO();let rows='';
   ts.forEach(function(t){const text=psThoughtFor(t,today);if(!text)return;rows+='<button type="button" class="ps-dt-item" data-ps-daily-open="'+esc(t.id)+'" style="--c:'+esc(t.color||'#9c6b4a')+'"><strong>'+esc(t.title)+'</strong><span>'+esc(text)+'</span></button>';});
   if(!rows)return '';
-  return '<section class="ps-daily-thoughts" aria-label="Pensées du jour"><div class="ps-dt-head"><span class="day-kicker">Pensées du jour</span><span>'+ts.length+' fil'+(ts.length>1?'s':'')+'</span></div><div class="ps-dt-list">'+rows+'</div></section>';
+  return '<section class="ps-daily-thoughts" aria-label="Pistes de réflexion"><div class="ps-dt-head"><span class="day-kicker">Pistes de réflexion</span><span>'+ts.length+' question'+(ts.length>1?'s':'')+'</span></div><p class="ps-dt-note">Des questions pour te poser, à prendre ou à laisser — elles ne sont pas enregistrées dans tes pensées.</p><div class="ps-dt-list">'+rows+'</div></section>';
 }
 const psOrigDailyThreadHtml=dailyThreadHtml;
 dailyThreadHtml=function(){const base=psOrigDailyThreadHtml.apply(this,arguments);return base+psDailySectionHtml();};
@@ -5303,11 +5369,11 @@ renderThread=function(t){
   const tv=view.querySelector('section.view');if(!tv)return;
   const tools=tv.querySelector('.thread-tools'),timeline=tv.querySelector('.timeline');
   if(tools){
-    const btn=document.createElement('button');btn.type='button';btn.className='ps-daily-toggle';btn.setAttribute('aria-pressed',t.dailyThread?'true':'false');btn.textContent=t.dailyThread?'Pensée du jour ✓':'Pensée du jour';
-    btn.addEventListener('click',function(){t.dailyThread=!t.dailyThread;if(t.dailyThread&&!t.dailyRole)t.dailyRole=psInferRole(t.title);save();renderThread(t);showToast(t.dailyThread?'Pensée du jour activée pour ce fil.':'Pensée du jour retirée de ce fil.');});
+    const btn=document.createElement('button');btn.type='button';btn.className='ps-daily-toggle';btn.setAttribute('aria-pressed',t.dailyThread?'true':'false');btn.textContent=t.dailyThread?'Piste de réflexion ✓':'Piste de réflexion';
+    btn.addEventListener('click',function(){t.dailyThread=!t.dailyThread;t.dailyDisabled=!t.dailyThread;if(t.dailyThread&&!t.dailyRole)t.dailyRole=psInferRole(t.title);save();renderThread(t);showToast(t.dailyThread?'Piste de réflexion activée pour ce fil.':'Piste de réflexion retirée de ce fil.');});
     const ref=tools.querySelector('#renameThreadBtn');if(ref)tools.insertBefore(btn,ref);else tools.appendChild(btn);
   }
-  if(t.dailyThread&&timeline){const text=psThoughtFor(t,todayISO());if(text){const box=document.createElement('div');box.className='ps-thread-daily';box.style.setProperty('--thread-color',t.color||'#9c6b4a');box.innerHTML='<span class="ps-td-k">Pensée du jour</span><p>'+esc(text)+'</p>';timeline.parentNode.insertBefore(box,timeline);}}
+  if(t.dailyThread&&timeline){const text=psThoughtFor(t,todayISO());if(text){const box=document.createElement('div');box.className='ps-thread-daily';box.style.setProperty('--thread-color',t.color||'#9c6b4a');box.innerHTML='<span class="ps-td-k">Piste de réflexion</span><p>'+esc(text)+'</p><small class="ps-td-note">Question proposée pour t’aider à réfléchir — elle n’est pas enregistrée dans tes pensées.</small>';timeline.parentNode.insertBefore(box,timeline);}}
 };
 
 /* ---------- Récap annuel dans Mon année ---------- */
@@ -5320,10 +5386,11 @@ function psYearRecapStats(y){
   let habitsDone=0;state.trackers.filter(function(t){return t&&t.kind==='habit';}).forEach(function(t){const a=state.entries[t.id]||{};Object.keys(a).forEach(function(k){if(k.slice(0,4)===String(y)&&(a[k]==='done'||(typeof a[k]==='number'&&a[k]>0)))habitsDone++;});});
   return {total:base.total||0,thoughts:base.thoughts||0,letters:base.letters||0,dominant:dom?moodIdLabel(dom):'—',habits:habitsDone};
 }
+function psYearMusicHtml(y){return musicCardHtml(yearMusicStats(y),'Bande-son de l’année','cette année','','ps-ar-music');}
 function psEnhanceYear(){
-  const y=psRecapYear(new Date()),s=psYearRecapStats(y);if(view.querySelector('.ps-annual-recap'))return;
+  const y=psRecapYear(new Date()),s=psYearRecapStats(y),yMusic=psYearMusicHtml(y);if(view.querySelector('.ps-annual-recap'))return;
   const sec=document.createElement('section');sec.className='ps-annual-recap';
-  sec.innerHTML='<span class="ps-ar-k">Récap annuel · '+y+'</span><h2 class="ps-ar-title">Ton année en un coup d’œil</h2><div class="ps-ar-grid"><div class="ps-ar-stat"><strong>'+s.total+'</strong><small>jours coloriés</small></div><div class="ps-ar-stat"><strong>'+s.thoughts+'</strong><small>pensées</small></div><div class="ps-ar-stat"><strong>'+s.letters+'</strong><small>lettres</small></div><div class="ps-ar-stat"><strong>'+esc(s.dominant)+'</strong><small>humeur dominante</small></div></div><p class="ps-ar-foot">'+(s.total||s.thoughts||s.letters?'Ce que l’année a laissé de plus lumineux revient ici, simplement.':'Ton année s’écrira jour après jour. Le récap se remplira avec toi.')+'</p>';
+  sec.innerHTML='<span class="ps-ar-k">Récap annuel · '+y+'</span><h2 class="ps-ar-title">Ton année en un coup d’œil</h2><div class="ps-ar-grid"><div class="ps-ar-stat"><strong>'+s.total+'</strong><small>jours coloriés</small></div><div class="ps-ar-stat"><strong>'+s.thoughts+'</strong><small>pensées</small></div><div class="ps-ar-stat"><strong>'+s.letters+'</strong><small>lettres</small></div><div class="ps-ar-stat"><strong>'+esc(s.dominant)+'</strong><small>humeur dominante</small></div></div>'+yMusic+'<p class="ps-ar-foot">'+(s.total||s.thoughts||s.letters?'Ce que l’année a laissé de plus lumineux revient ici, simplement.':'Ton année s’écrira jour après jour. Le récap se remplira avec toi.')+'</p>';
   const foot=view.querySelector('.footer-note');if(foot&&foot.parentNode)foot.parentNode.insertBefore(sec,foot);else view.appendChild(sec);
 }
 const psOriginalRenderYear=renderYear;
@@ -5681,6 +5748,34 @@ dialog.ps-onboard::backdrop{background:rgba(35,28,22,.58);backdrop-filter:blur(4
 .ps-ar-locked{font-size:12px;line-height:1.5;color:#65574a;margin:2px 0 0}
 @media(max-width:350px){.ps-ar-grid{grid-template-columns:repeat(2,1fr)}.ps-ed-text{font-size:18px!important;padding:16px 17px 24px!important}}
 
+.ps-dt-note{font-size:10.5px;line-height:1.4;color:#7d6e60;margin:-2px 0 8px}.ps-thread-daily .ps-td-note{display:block;font-size:10.5px;line-height:1.4;color:#7c6d61;margin:5px 0 0}
+/* v87 · liens entre modules */
+.mp-mix{display:inline-flex;align-items:center;gap:4px;font-weight:750;color:#6b5a72;white-space:nowrap}
+.mp-mix i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.mp-bucket-entry{display:flex;flex-direction:column;gap:5px}
+.mp-bucket-photo{border:0;background:transparent;color:#8a7c99;font-size:14px;line-height:1;padding:3px 4px;border-radius:8px}
+.mp-bucket-photo.linked{background:#e8efe1;color:#426248}
+.mp-bucket-photo-prompt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:#f2f7ec;border:1px dashed #c5d6bc;font-size:11px;color:#49624b}
+.mp-bucket-photo-prompt>span{flex:1;min-width:105px;font-weight:700}
+.mp-bucket-photo-add{border:0;border-radius:10px;background:#42604b;color:#fff;font:inherit;font-size:11px;font-weight:800;padding:6px 9px}
+.mp-bucket-photo-later{border:0;background:transparent;color:#7d9080;font:inherit;font-size:11px;padding:5px}
+.mp-links{margin:0 0 16px}
+.mp-links-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 7px}
+.mp-links-head h3{font-family:Georgia,serif;font-style:italic;font-weight:500;font-size:18px;margin:0;color:#44384d}
+.mp-links-head span{font-size:10px;color:#9d8a8d}
+.mp-link-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mp-link-card{padding:11px 12px;border-radius:16px;background:#f7f0e5;border:1px solid #eadccc;color:#4b3e55;min-width:0}
+.mp-link-kicker{display:block;font-size:9px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:#9276a0;margin-bottom:5px}
+.mp-link-big{display:flex;flex-direction:column;gap:1px}
+.mp-link-big strong{font-family:Georgia,serif;font-size:20px;font-weight:500;line-height:1.1}
+.mp-link-big span,.mp-link-card p{font-size:10.5px;line-height:1.35;color:#837486;margin:0}
+.mp-link-card p{margin-top:6px;padding-top:5px;border-top:1px dashed #decfc0}
+.mp-thought-card{display:block;width:100%;text-align:left;margin-top:8px;padding:13px 14px;border-radius:17px;background:linear-gradient(135deg,#f6eef8,#f2e8ef);border:1px solid #e4d3e2;color:#4c3b59;font:inherit}
+.mp-thought-card blockquote{margin:0 0 7px;font-family:Georgia,serif;font-style:italic;font-size:15px;line-height:1.45;color:#493954}
+.mp-thought-card small{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#8e7a98}
+.mp-thought-card small b{font-weight:800;color:#72577f;white-space:nowrap}
+.mp-thought-card.empty p{margin:0;font-size:11.5px;line-height:1.45;color:#8d7f97}
+.ps-annual-recap .ps-ar-music{margin:11px 0 0;background:rgba(255,255,252,.68);border-color:rgba(128,106,76,.18)}
 </style>
 </body>
 </html>
